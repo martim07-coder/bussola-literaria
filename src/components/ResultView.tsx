@@ -4,9 +4,7 @@ import {
   Check,
   Compass,
   Copy,
-  Info,
   Printer,
-  RefreshCw,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
@@ -15,7 +13,6 @@ import { GenreEmblem } from './Illustrations';
 
 interface ResultViewProps {
   recommendation: LiteraryRecommendation;
-  onRetryAi: () => void;
   onReviewAnswers: () => void;
   onRestart: () => void;
 }
@@ -27,11 +24,11 @@ function buildCopyText(rec: LiteraryRecommendation): string {
     `Género literário principal: ${rec.generoPrincipal}`,
     rec.subtituloPerfil,
     '',
-    'Explicação personalizada:',
+    'Porque este género combina contigo:',
     rec.explicacaoPersonalizada,
     '',
-    'Características identificadas:',
-    ...rec.caracteristicas.map((c) => `- ${c.titulo}: ${c.descricao} (${c.baseNasRespostas})`),
+    'Características do teu perfil de leitura:',
+    ...rec.caracteristicas.map((c) => `- ${c.titulo}: ${c.descricao}`),
   ];
 
   if (rec.generosSecundarios.length > 0) {
@@ -42,48 +39,53 @@ function buildCopyText(rec: LiteraryRecommendation): string {
     );
   }
 
-  lines.push('', 'Convite à leitura:', rec.sugestaoLeituraPratica);
+  lines.push('', 'Um convite à leitura:', rec.sugestaoLeituraPratica);
   return lines.join('\n');
+}
+
+async function copyTextSafely(text: string): Promise<boolean> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand copy
+    }
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 export function ResultView({
   recommendation,
-  onRetryAi,
   onReviewAnswers,
   onRestart,
 }: ResultViewProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(buildCopyText(recommendation));
+    const ok = await copyTextSafely(buildCopyText(recommendation));
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2600);
-    } catch {
-      setCopied(false);
     }
   };
 
   return (
     <section className="animate-editorial-enter max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
-      {/* Transparent notice only when fallback mode was used */}
-      {recommendation.source === 'local-fallback' && recommendation.fallbackNotice && (
-        <div className="no-print bg-[var(--ochre-soft)] border border-[var(--ochre)]/45 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3 text-sm text-[var(--ink)]">
-            <Info className="w-5 h-5 text-[var(--ochre)] shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="leading-relaxed">{recommendation.fallbackNotice}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onRetryAi}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[var(--border-strong)] hover:bg-[var(--bg-paper)] text-xs sm:text-sm font-semibold text-[var(--ink)] shrink-0 cursor-pointer transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Tentar novamente com IA</span>
-          </button>
-        </div>
-      )}
-
       {/* Main Genre Hero Card */}
       <article className="bg-[var(--bg-card)] border border-[var(--border-warm)] rounded-3xl p-6 sm:p-10 shadow-[0_16px_42px_-24px_rgba(35,31,28,0.24)] print-break-avoid">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7 pb-7 border-b border-[var(--border-warm)]">
@@ -141,8 +143,8 @@ export function ResultView({
                 </p>
               </div>
               <div className="pt-1">
-                <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white border border-[var(--border-warm)] text-[var(--ink-muted)]">
-                  Base: {item.baseNasRespostas}
+                <span className="inline-block text-[11px] font-semibold tracking-wide px-3 py-1 rounded-full bg-white border border-[var(--border-warm)] text-[var(--ink-muted)]">
+                  {item.baseNasRespostas}
                 </span>
               </div>
             </div>

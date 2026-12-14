@@ -112,6 +112,11 @@ input:focus-visible {
 
 /* Print / PDF output styles */
 @media print {
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
   body {
     background: #ffffff !important;
     background-image: none !important;

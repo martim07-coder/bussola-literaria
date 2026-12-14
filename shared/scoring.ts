@@ -1,4 +1,4 @@
-import type { AnswerMap, GenreDefinition, GenreId, GenreScore } from '../../shared/types.js';
+import type { AnswerMap, GenreDefinition, GenreId, GenreScore } from './types.js';
 
 export const GENRE_CATALOG: Record<GenreId, GenreDefinition> = {
   'acao-aventura': {
@@ -134,7 +134,7 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\bsegredo/,
     ],
     points: 16,
-    label: 'referência a mistério, crime ou suspense nas respostas abertas',
+    label: 'mencionaste interesse por mistério, crime ou suspense',
   },
   {
     genre: 'fantasia',
@@ -155,7 +155,7 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\bpercy jackson\b/,
     ],
     points: 16,
-    label: 'interesse por universos imaginários, magia ou fantasia nas respostas abertas',
+    label: 'mostraste afinidade com universos imaginários, magia ou fantasia',
   },
   {
     genre: 'romance',
@@ -173,7 +173,7 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\bculpa e das estrelas\b/,
     ],
     points: 16,
-    label: 'interesse por relações humanas, emoções ou romance nas respostas abertas',
+    label: 'destacaste interesse por relações humanas, emoções ou romance',
   },
   {
     genre: 'ficcao-cientifica',
@@ -195,7 +195,7 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\brobo/,
     ],
     points: 16,
-    label: 'afinidade com temas futuristas, tecnologia ou ficção científica nas respostas abertas',
+    label: 'mostraste afinidade com temas futuristas, tecnologia ou ficção científica',
   },
   {
     genre: 'divulgacao-cientifica',
@@ -215,7 +215,7 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\bdescoberta/,
     ],
     points: 15,
-    label: 'curiosidade científica e vontade de compreender fenómenos do mundo',
+    label: 'revelaste curiosidade científica e vontade de compreender como funciona o mundo',
   },
   {
     genre: 'acao-aventura',
@@ -235,7 +235,7 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\bpiratas\b/,
     ],
     points: 15,
-    label: 'interesse por ação, aventura, superação e ritmo dinâmico',
+    label: 'demonstraste gosto por ação, aventura, superação e ritmo dinâmico',
   },
   {
     genre: 'ficcao-social',
@@ -253,10 +253,10 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\bdireitos\b/,
       /\bproblema/,
       /\b1984\b/,
-      /\bo diário\b/,
+      /\bo diario\b/,
     ],
     points: 14,
-    label: 'sensibilidade para questões sociais e humanas nas respostas abertas',
+    label: 'evidenciaste sensibilidade para questões sociais e humanas',
   },
   {
     genre: 'nao-ficcao-ensaio',
@@ -278,7 +278,7 @@ const KEYWORD_RULES: KeywordRule[] = [
       /\btestemunho\b/,
     ],
     points: 15,
-    label: 'interesse por factos, experiências reais, cultura ou temas de sociedade',
+    label: 'mostraste interesse por factos, experiências reais, cultura ou temas da atualidade',
   },
 ];
 
@@ -330,99 +330,93 @@ export function scoreResponses(answers: AnswerMap): ScoringResult {
   const q14 = getStringAnswer(answers, 'q14');
   const q15 = getStringAnswer(answers, 'q15') as 'Sim' | 'Não' | 'Não sei' | '';
 
-  // Q2: Explicit favourite literary genres
   const hasFictionBias = q6 === 'Histórias Fictícias';
   for (const selected of q2) {
     switch (selected) {
       case 'Ação':
-        addPoints('acao-aventura', 34, 'escolheste «Ação» nos teus géneros favoritos (P2)');
+        addPoints('acao-aventura', 34, 'escolheste «Ação» entre os teus géneros favoritos');
         break;
       case 'Romance':
-        addPoints('romance', 34, 'escolheste «Romance» nos teus géneros favoritos (P2)');
+        addPoints('romance', 34, 'escolheste «Romance» entre os teus géneros favoritos');
         break;
       case 'Fantasia':
-        addPoints('fantasia', 34, 'escolheste «Fantasia» nos teus géneros favoritos (P2)');
+        addPoints('fantasia', 34, 'escolheste «Fantasia» entre os teus géneros favoritos');
         addPoints('ficcao-cientifica', 8);
         break;
       case 'Thriller':
-        addPoints('thriller-misterio', 34, 'escolheste «Thriller» nos teus géneros favoritos (P2)');
+        addPoints('thriller-misterio', 34, 'escolheste «Thriller» entre os teus géneros favoritos');
         break;
       case 'Científico':
         if (hasFictionBias) {
           addPoints(
             'ficcao-cientifica',
             30,
-            'combinaste «Científico» (P2) com preferência por «Histórias Fictícias» (P6)',
+            'combinaste o gosto por temas científicos com a preferência por histórias fictícias',
           );
           addPoints(
             'divulgacao-cientifica',
             26,
-            'escolheste «Científico» nos teus géneros favoritos (P2)',
+            'escolheste «Científico» entre os teus géneros favoritos',
           );
         } else {
           addPoints(
             'divulgacao-cientifica',
             34,
-            'escolheste «Científico» nos teus géneros favoritos (P2)',
+            'escolheste «Científico» entre os teus géneros favoritos',
           );
           addPoints('ficcao-cientifica', 14);
         }
         break;
       case 'Outro':
-        addPoints('ficcao-social', 12, 'mostraste abertura a outros géneros fora das opções comuns (P2)');
-        addPoints('nao-ficcao-ensaio', 12, 'mostraste abertura a outros géneros fora das opções comuns (P2)');
+        addPoints('ficcao-social', 12, 'mostraste abertura a géneros fora das opções mais habituais');
+        addPoints('nao-ficcao-ensaio', 12, 'mostraste abertura a géneros fora das opções mais habituais');
         break;
     }
   }
 
-  // Q6: Real vs Fictional stories
   if (q6 === 'Histórias Reais') {
-    addPoints('nao-ficcao-ensaio', 22, 'preferes «Histórias Reais» (P6)');
-    addPoints('divulgacao-cientifica', 16, 'preferes «Histórias Reais» (P6)');
-    addPoints('ficcao-social', 12, 'procuras histórias ligadas à vida real (P6)');
+    addPoints('nao-ficcao-ensaio', 22, 'preferes histórias reais');
+    addPoints('divulgacao-cientifica', 16, 'preferes histórias reais');
+    addPoints('ficcao-social', 12, 'procuras histórias ligadas à vida real');
   } else if (q6 === 'Histórias Fictícias') {
-    addPoints('fantasia', 14, 'preferes «Histórias Fictícias» (P6)');
-    addPoints('ficcao-cientifica', 14, 'preferes «Histórias Fictícias» (P6)');
-    addPoints('acao-aventura', 10, 'preferes «Histórias Fictícias» (P6)');
-    addPoints('romance', 10, 'preferes «Histórias Fictícias» (P6)');
-    addPoints('thriller-misterio', 10, 'preferes «Histórias Fictícias» (P6)');
+    addPoints('fantasia', 14, 'preferes histórias fictícias');
+    addPoints('ficcao-cientifica', 14, 'preferes histórias fictícias');
+    addPoints('acao-aventura', 10, 'preferes histórias fictícias');
+    addPoints('romance', 10, 'preferes histórias fictícias');
+    addPoints('thriller-misterio', 10, 'preferes histórias fictícias');
   }
 
-  // Q11: Reflection vs Entertainment
   if (q11 === 'Livros que me façam refletir') {
-    addPoints('ficcao-social', 18, 'procuras livros que te façam refletir (P11)');
-    addPoints('nao-ficcao-ensaio', 16, 'procuras livros que te façam refletir (P11)');
-    addPoints('divulgacao-cientifica', 12, 'valorizas leitura que estimule o pensamento (P11)');
-    addPoints('ficcao-cientifica', 10, 'valorizas temas que convidam à reflexão (P11)');
+    addPoints('ficcao-social', 18, 'procuras livros que te façam refletir');
+    addPoints('nao-ficcao-ensaio', 16, 'procuras livros que te façam refletir');
+    addPoints('divulgacao-cientifica', 12, 'valorizas leituras que estimulem o pensamento');
+    addPoints('ficcao-cientifica', 10, 'valorizas temas que convidam à reflexão');
   } else if (q11 === 'Livros para passar o tempo') {
-    addPoints('acao-aventura', 14, 'procuras leitura envolvente para entretenimento (P11)');
-    addPoints('thriller-misterio', 14, 'procuras leitura envolvente para passar o tempo (P11)');
-    addPoints('romance', 12, 'procuras leitura leve e envolvente (P11)');
-    addPoints('fantasia', 12, 'procuras mundos envolventes para entreter (P11)');
+    addPoints('acao-aventura', 14, 'procuras leituras envolventes e dinâmicas para passar o tempo');
+    addPoints('thriller-misterio', 14, 'procuras leituras envolventes para entreter');
+    addPoints('romance', 12, 'procuras leituras leves e cativantes');
+    addPoints('fantasia', 12, 'procuras mundos envolventes para te abstraíres do dia a dia');
   }
 
-  // Q7: Curiosity about diverse topics
   if (q7 === 'Sim') {
-    addPoints('divulgacao-cientifica', 10, 'tens curiosidade em descobrir diversos temas (P7)');
-    addPoints('nao-ficcao-ensaio', 10, 'tens curiosidade em descobrir diversos temas (P7)');
+    addPoints('divulgacao-cientifica', 10, 'tens curiosidade em descobrir diversos temas');
+    addPoints('nao-ficcao-ensaio', 10, 'tens curiosidade em descobrir diversos temas');
     addPoints('ficcao-cientifica', 6);
   }
 
-  // Q10: Books about society's problems
   const socialSignal = classifyAffirmativeResponse(q10);
   if (socialSignal === 'sim') {
-    addPoints('ficcao-social', 20, 'mostraste interesse por livros que abordam problemas da sociedade (P10)');
-    addPoints('nao-ficcao-ensaio', 12, 'valorizas temas ligados aos problemas da sociedade (P10)');
+    addPoints('ficcao-social', 20, 'aprecias livros que abordam problemas da sociedade');
+    addPoints('nao-ficcao-ensaio', 12, 'valorizas temas ligados aos problemas da sociedade');
   } else if (socialSignal === 'nao') {
     rawScores['ficcao-social'] = Math.max(4, rawScores['ficcao-social'] - 6);
   }
 
-  // Q12: Preferred storytelling medium
   if (q12 === 'Notícias') {
-    addPoints('nao-ficcao-ensaio', 12, 'preferes acompanhar histórias através de «Notícias» (P12)');
-    addPoints('ficcao-social', 8, 'acompanhas histórias da atualidade através de «Notícias» (P12)');
+    addPoints('nao-ficcao-ensaio', 12, 'acompanhas histórias sobretudo através de notícias');
+    addPoints('ficcao-social', 8, 'acompanhas histórias da atualidade através de notícias');
   } else if (q12 === 'Vídeos') {
-    addPoints('acao-aventura', 6, 'tens afinidade com narrativas visuais e dinâmicas (P12)');
+    addPoints('acao-aventura', 6, 'tens afinidade com narrativas visuais e dinâmicas');
     addPoints('thriller-misterio', 5);
     addPoints('fantasia', 5);
   } else if (q12 === 'Fotos') {
@@ -430,7 +424,6 @@ export function scoreResponses(answers: AnswerMap): ScoringResult {
     addPoints('romance', 4);
   }
 
-  // Open-text keyword matching across Q3, Q5, Q10, Q13, Q14
   const combinedOpenText = normalizeText([q3, q5, q10, q13, q14].filter(Boolean).join(' '));
   if (combinedOpenText) {
     for (const rule of KEYWORD_RULES) {
@@ -441,7 +434,6 @@ export function scoreResponses(answers: AnswerMap): ScoringResult {
     }
   }
 
-  // Normalize to clean 0-100 affinity scale (preserving ranking)
   const entries = (Object.keys(rawScores) as GenreId[]).map((id) => ({
     id,
     raw: rawScores[id],

@@ -29,9 +29,9 @@ export function LandingView({
             </h1>
 
             <p className="text-base sm:text-lg text-[var(--ink-muted)] leading-relaxed max-w-2xl">
-              Não precisas de ser já um leitor assíduo para encontrares histórias que te despertem
+              Não precisas de ler todos os dias para encontrares histórias que te despertem
               curiosidade. Responde com sinceridade a este breve questionário sobre o que gostas de
-              ver, conversar e explorar — e recebe imediatamente uma recomendação literária pensada
+              ver, conversar e explorar — e descobre imediatamente uma recomendação literária pensada
               para ti.
             </p>
 
@@ -104,7 +104,7 @@ export function LandingView({
             Leitura das tuas escolhas
           </h2>
           <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
-            Combinamos as tuas preferências, temas de conversa e curiosidades para traçar um perfil rigoroso.
+            Cruzamos as tuas preferências, temas de conversa e curiosidades para traçar o teu perfil literário.
           </p>
         </div>
 

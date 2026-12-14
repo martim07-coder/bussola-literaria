@@ -67,7 +67,7 @@ function localApiMiddleware(mode: string): Plugin {
           }
           sendJson(res, 200, {
             ok: true,
-            aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+            status: 'ready',
           });
           return;
         }

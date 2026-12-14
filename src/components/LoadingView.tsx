@@ -3,8 +3,8 @@ import { LoadingBookIllustration } from './Illustrations';
 
 const MESSAGES = [
   'A ler as tuas respostas com atenção...',
-  'A cruzar as tuas preferências, temas e curiosidades...',
-  'A preparar a tua recomendação literária personalizada...',
+  'A ligar as tuas preferências, temas e curiosidades...',
+  'A preparar a tua recomendação literária...',
 ];
 
 export function LoadingView() {
@@ -27,14 +27,14 @@ export function LoadingView() {
 
         <div className="space-y-2">
           <p className="text-xs uppercase tracking-[0.16em] font-semibold text-[var(--terracotta)]">
-            Análise em curso
+            A descobrir o teu perfil
           </p>
           <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[var(--ink)]">
             {MESSAGES[messageIndex]}
           </h2>
           <p className="text-sm sm:text-base text-[var(--ink-muted)] max-w-md mx-auto">
-            Isto demora apenas alguns segundos. Estamos a construir um perfil coerente com aquilo
-            que partilhaste.
+            Demora apenas um instante. Estamos a reunir o género que melhor combina com o que
+            partilhaste.
           </p>
         </div>
 

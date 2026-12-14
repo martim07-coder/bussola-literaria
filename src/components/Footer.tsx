@@ -7,7 +7,7 @@ export function Footer() {
         <p className="flex items-center gap-2 text-center sm:text-left">
           <ShieldCheck className="w-4 h-4 text-[var(--forest)] shrink-0" aria-hidden="true" />
           <span>
-            Questionário anónimo · As respostas não são armazenadas permanentemente e servem apenas para gerar a tua recomendação literária.
+            Questionário anónimo · As tuas respostas não ficam guardadas e servem apenas para descobrir o teu género literário.
           </span>
         </p>
         <p className="text-xs text-[var(--ink-muted)]/85 shrink-0">

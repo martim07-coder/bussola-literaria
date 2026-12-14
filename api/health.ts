@@ -13,6 +13,6 @@ export default function handler(req: IncomingMessage, res: VercelResponse): void
 
   res.status(200).json({
     ok: true,
-    aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    status: 'ready',
   });
 }

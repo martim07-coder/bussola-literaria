@@ -65,9 +65,6 @@ export interface LiteraryRecommendation {
   generosSecundarios: SecondaryGenre[];
   sugestaoLeituraPratica: string;
   afinidades: GenreAffinityItem[];
-  source: 'gemini' | 'local-fallback';
-  modelUsed?: string;
-  fallbackNotice?: string;
 }
 
 export type AnalyzeApiResponse =

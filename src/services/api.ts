@@ -1,6 +1,6 @@
 import type { AnalyzeApiResponse, AnswerMap, LiteraryRecommendation } from '../../shared/types';
 
-const CLIENT_TIMEOUT_MS = 35_000;
+const CLIENT_TIMEOUT_MS = 15_000;
 
 export class ApiRequestError extends Error {
   missingQuestionIds?: string[];

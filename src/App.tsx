@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { isQuestionAnswered, QUESTIONS } from '../shared/questions';
+import { buildLocalRecommendation } from '../shared/localRecommendation';
+import { scoreResponses } from '../shared/scoring';
 import type { AnswerMap, AnswerValue, LiteraryRecommendation } from '../shared/types';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -10,9 +11,10 @@ import { QuestionnaireView } from './components/QuestionnaireView';
 import { ResultView } from './components/ResultView';
 import { ApiRequestError, submitQuestionnaire } from './services/api';
 
-type AppView = 'landing' | 'quiz' | 'loading' | 'result' | 'error';
+type AppView = 'landing' | 'quiz' | 'loading' | 'result';
 
 const STORAGE_KEY = 'bussola-literaria-session-v1';
+const MIN_LOADING_DURATION_MS = 650;
 
 interface StoredSession {
   answers: AnswerMap;
@@ -38,13 +40,16 @@ function loadSession(): StoredSession {
   }
 }
 
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 export function App() {
   const initialSession = loadSession();
   const [view, setView] = useState<AppView>('landing');
   const [answers, setAnswers] = useState<AnswerMap>(initialSession.answers);
   const [currentIndex, setCurrentIndex] = useState<number>(initialSession.currentIndex);
   const [recommendation, setRecommendation] = useState<LiteraryRecommendation | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string>('');
 
   useEffect(() => {
     try {
@@ -82,7 +87,6 @@ export function App() {
     setAnswers({});
     setCurrentIndex(0);
     setRecommendation(null);
-    setErrorMessage('');
   };
 
   const handleRestartFresh = () => {
@@ -91,11 +95,17 @@ export function App() {
   };
 
   const handleSubmit = async () => {
+    if (view === 'loading') return;
+
     setView('loading');
-    setErrorMessage('');
+    const startedAt = Date.now();
 
     try {
       const result = await submitQuestionnaire(answers);
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < MIN_LOADING_DURATION_MS) {
+        await waitMs(MIN_LOADING_DURATION_MS - elapsed);
+      }
       setRecommendation(result);
       setView('result');
     } catch (error) {
@@ -109,19 +119,23 @@ export function App() {
           return;
         }
       }
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Ocorreu um erro inesperado ao analisar as tuas respostas.',
-      );
-      setView('error');
+
+      // Silent client-side safety net: even if Wi-Fi drops or server times out,
+      // participants always receive a coherent, personalized literary profile.
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < MIN_LOADING_DURATION_MS) {
+        await waitMs(MIN_LOADING_DURATION_MS - elapsed);
+      }
+      const localResult = buildLocalRecommendation(answers, scoreResponses(answers));
+      setRecommendation(localResult);
+      setView('result');
     }
   };
 
   return (
     <div className="min-h-dvh flex flex-col">
       <Header
-        showBackHome={view !== 'landing'}
+        showBackHome={view !== 'landing' && view !== 'loading'}
         onBackHome={() => setView('landing')}
       />
 
@@ -151,7 +165,6 @@ export function App() {
         {view === 'result' && recommendation && (
           <ResultView
             recommendation={recommendation}
-            onRetryAi={handleSubmit}
             onReviewAnswers={() => {
               setCurrentIndex(0);
               setView('quiz');
@@ -161,48 +174,6 @@ export function App() {
               setView('landing');
             }}
           />
-        )}
-
-        {view === 'error' && (
-          <section className="animate-editorial-enter max-w-xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-            <div className="bg-[var(--bg-card)] border border-[var(--border-warm)] rounded-3xl p-6 sm:p-10 text-center space-y-5 shadow-[0_14px_36px_-22px_rgba(35,31,28,0.2)]">
-              <div className="w-14 h-14 rounded-2xl bg-[var(--terracotta-soft)] text-[var(--terracotta-dark)] flex items-center justify-center mx-auto">
-                <AlertTriangle className="w-7 h-7" aria-hidden="true" />
-              </div>
-
-              <div className="space-y-2">
-                <h1 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[var(--ink)]">
-                  Não foi possível concluir a análise
-                </h1>
-                <p className="text-sm sm:text-base text-[var(--ink-muted)] leading-relaxed">
-                  {errorMessage}
-                </p>
-                <p className="text-xs sm:text-sm text-[var(--ink-muted)]">
-                  Não perdeste as tuas respostas — podes tentar submeter novamente ou voltar ao
-                  questionário.
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setView('quiz')}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-paper)] hover:bg-[var(--bg-paper-deep)] text-[var(--ink)] font-medium text-sm sm:text-base cursor-pointer transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                  <span>Voltar às respostas</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[var(--terracotta)] hover:bg-[var(--terracotta-dark)] text-white font-semibold text-sm sm:text-base cursor-pointer transition-colors"
-                >
-                  <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                  <span>Tentar novamente</span>
-                </button>
-              </div>
-            </div>
-          </section>
         )}
       </main>
 

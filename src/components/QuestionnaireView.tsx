@@ -188,7 +188,7 @@ export function QuestionnaireView({
 
       {/* Discreet Clear Form Control (replaces Google Forms "Limpar formulário" safely) */}
       <div className="mt-6 pt-4 border-t border-[var(--border-warm)]/70 flex items-center justify-between gap-3 text-xs sm:text-sm text-[var(--ink-muted)]">
-        <span>As tuas respostas ficam guardadas apenas nesta sessão enquanto preenches.</span>
+        <span>As tuas respostas mantêm-se guardadas enquanto preenches.</span>
 
         {!confirmingClear ? (
           <button

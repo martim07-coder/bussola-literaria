@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { analyzeResponses } from '../api/_lib/analyzeService';
-import { buildFallbackRecommendation } from '../api/_lib/fallbackResult';
-import { scoreResponses } from '../api/_lib/scoring';
+import { buildLocalRecommendation } from '../shared/localRecommendation';
+import { scoreResponses } from '../shared/scoring';
 import type { AnswerMap } from '../shared/types';
 
 const originalApiKey = process.env.GEMINI_API_KEY;
+const originalApiKeys = process.env.GEMINI_API_KEYS;
 
 afterEach(() => {
   if (originalApiKey === undefined) {
@@ -12,11 +13,28 @@ afterEach(() => {
   } else {
     process.env.GEMINI_API_KEY = originalApiKey;
   }
+  if (originalApiKeys === undefined) {
+    delete process.env.GEMINI_API_KEYS;
+  } else {
+    process.env.GEMINI_API_KEYS = originalApiKeys;
+  }
   vi.restoreAllMocks();
 });
 
-describe('Motor de pontuação literária e fallback personalizado', () => {
-  it('identifica Fantasia para leitor de ficção focado em mundos mágicos e reflexão leve', () => {
+function serializeRecommendationText(rec: ReturnType<typeof buildLocalRecommendation>): string {
+  return [
+    rec.generoPrincipal,
+    rec.subtituloPerfil,
+    rec.resumoCurto,
+    rec.explicacaoPersonalizada,
+    rec.sugestaoLeituraPratica,
+    ...rec.caracteristicas.flatMap((c) => [c.titulo, c.descricao, c.baseNasRespostas]),
+    ...rec.generosSecundarios.flatMap((g) => [g.nome, g.motivo]),
+  ].join(' ');
+}
+
+describe('Motor de pontuação literária e recomendação sem jargão técnico', () => {
+  it('identifica Fantasia para leitor de ficção focado em mundos mágicos', () => {
     const answers: AnswerMap = {
       q1: 'Sim',
       q2: ['Fantasia'],
@@ -35,13 +53,16 @@ describe('Motor de pontuação literária e fallback personalizado', () => {
 
     const scoring = scoreResponses(answers);
     expect(scoring.topGenre.id).toBe('fantasia');
-    const rec = buildFallbackRecommendation(answers, scoring, 'no-api-key');
+    const rec = buildLocalRecommendation(answers, scoring);
     expect(rec.generoPrincipal).toBe('Fantasia');
     expect(rec.explicacaoPersonalizada).toContain('Harry Potter');
     expect(rec.caracteristicas.length).toBeGreaterThanOrEqual(3);
+
+    const fullText = serializeRecommendationText(rec);
+    expect(fullText).not.toMatch(/\b(P[1-9]|P1[0-5]|IA|Gemini|fallback|algoritmo)\b/i);
   });
 
-  it('identifica Divulgação Científica ou Não-Ficção para perfil curioso por ciência e histórias reais', () => {
+  it('identifica Divulgação Científica para perfil curioso por ciência e histórias reais', () => {
     const answers: AnswerMap = {
       q1: 'Sim',
       q2: ['Científico'],
@@ -85,36 +106,38 @@ describe('Motor de pontuação literária e fallback personalizado', () => {
     expect(scoring.topGenre.id).toBe('thriller-misterio');
   });
 
-  it('acolhe participante que responde «Não» a gostar de ler e recomenda com base nos seus interesses', () => {
+  it('trata naturalmente respostas curtas como «Sim»/«Não» e opções «Todos»/«Outro» sem citações estranhas', () => {
     const answers: AnswerMap = {
       q1: 'Não',
       q2: ['Outro'],
-      q3: 'Não costumo ver, só documentários sobre futebol e desporto.',
+      q3: 'Sim',
       q4: 'Não',
-      q5: 'Não muito, mas reconheço que pode ajudar a aprender coisas novas.',
+      q5: 'Não',
       q6: 'Histórias Reais',
       q7: 'Sim',
       q8: 'Sim',
       q9: 'Livros Digitais',
-      q10: 'Sim, quando falam de problemas reais dos jovens e desigualdade.',
+      q10: 'Sim',
       q11: 'Livros que me façam refletir',
-      q12: 'Vídeos',
-      q14: 'Futebol e histórias reais de superação.',
-      q15: 'Sim',
+      q12: 'Todos',
     };
 
     const scoring = scoreResponses(answers);
-    expect(['nao-ficcao-ensaio', 'ficcao-social']).toContain(scoring.topGenre.id);
-    const rec = buildFallbackRecommendation(answers, scoring, 'no-api-key');
-    expect(rec.explicacaoPersonalizada).toContain('atualmente não tens o hábito');
-    expect(rec.sugestaoLeituraPratica).toContain('Futebol');
+    const rec = buildLocalRecommendation(answers, scoring);
+    const fullText = serializeRecommendationText(rec);
+
+    expect(fullText).not.toContain('«Sim»');
+    expect(fullText).not.toContain('«Não»');
+    expect(fullText).not.toContain('interesse em Outro');
+    expect(fullText).not.toContain('através de todos');
+    expect(fullText).not.toMatch(/\b(P[1-9]|P1[0-5]|IA|Gemini|fallback|algoritmo)\b/i);
   });
 
-  it('ativa fallback limpo quando a Gemini API falha com erro de rede/HTTP', async () => {
+  it('devolve sempre resultado válido (HTTP 200) mesmo quando todos os modelos da API atingem limite 429', async () => {
     process.env.GEMINI_API_KEY = 'fake-test-key';
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('Quota exceeded', { status: 429 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('Quota exceeded', { status: 429 }));
 
     const outcome = await analyzeResponses({
       q1: 'Sim',
@@ -131,12 +154,15 @@ describe('Motor de pontuação literária e fallback personalizado', () => {
       q12: 'Livros',
     });
 
+    expect(fetchMock).toHaveBeenCalled();
     expect(outcome.status).toBe(200);
     expect(outcome.body.ok).toBe(true);
     if (outcome.body.ok) {
-      expect(outcome.body.data.source).toBe('local-fallback');
       expect(outcome.body.data.generoPrincipal).toBe('Romance');
-      expect(outcome.body.data.fallbackNotice).toBeTruthy();
+      const rawData = outcome.body.data as unknown as Record<string, unknown>;
+      expect(rawData.source).toBeUndefined();
+      expect(rawData.fallbackNotice).toBeUndefined();
+      expect(rawData.modelUsed).toBeUndefined();
     }
   });
 });
