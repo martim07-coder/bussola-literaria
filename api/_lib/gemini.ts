@@ -1,12 +1,12 @@
-import { QUESTIONS } from '../../shared/questions';
+import { QUESTIONS } from '../../shared/questions.js';
 import type {
   AnswerMap,
   GenreId,
   LiteraryRecommendation,
   ProfileCharacteristic,
   SecondaryGenre,
-} from '../../shared/types';
-import { GENRE_CATALOG, type ScoringResult } from './scoring';
+} from '../../shared/types.js';
+import { GENRE_CATALOG, type ScoringResult } from './scoring.js';
 
 const DEFAULT_MODEL_PRIORITY = [
   'gemini-3.5-flash-lite',

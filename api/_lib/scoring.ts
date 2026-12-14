@@ -1,4 +1,4 @@
-import type { AnswerMap, GenreDefinition, GenreId, GenreScore } from '../../shared/types';
+import type { AnswerMap, GenreDefinition, GenreId, GenreScore } from '../../shared/types.js';
 
 export const GENRE_CATALOG: Record<GenreId, GenreDefinition> = {
   'acao-aventura': {

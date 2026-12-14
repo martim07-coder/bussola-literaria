@@ -1,5 +1,5 @@
-import { QUESTIONS } from '../../shared/questions';
-import type { AnswerMap } from '../../shared/types';
+import { QUESTIONS } from '../../shared/questions.js';
+import type { AnswerMap } from '../../shared/types.js';
 
 export type ValidationResult =
   | {

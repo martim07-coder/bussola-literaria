@@ -4,8 +4,8 @@ import type {
   LiteraryRecommendation,
   ProfileCharacteristic,
   SecondaryGenre,
-} from '../../shared/types';
-import { GENRE_CATALOG, type ScoringResult } from './scoring';
+} from '../../shared/types.js';
+import { GENRE_CATALOG, type ScoringResult } from './scoring.js';
 
 const PROFILE_SUBTITLES: Record<GenreId, string> = {
   'acao-aventura': 'Leitura em movimento, coragem e descoberta',

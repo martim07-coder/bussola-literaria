@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { analyzeResponses } from './_lib/analyzeService';
+import { analyzeResponses } from './_lib/analyzeService.js';
 
 interface VercelRequest extends IncomingMessage {
   body?: unknown;

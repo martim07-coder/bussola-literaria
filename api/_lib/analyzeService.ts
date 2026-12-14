@@ -1,8 +1,8 @@
-import type { AnalyzeApiResponse } from '../../shared/types';
-import { buildFallbackRecommendation } from './fallbackResult';
-import { generateGeminiRecommendation } from './gemini';
-import { scoreResponses } from './scoring';
-import { validateAnswers } from './validation';
+import type { AnalyzeApiResponse } from '../../shared/types.js';
+import { buildFallbackRecommendation } from './fallbackResult.js';
+import { generateGeminiRecommendation } from './gemini.js';
+import { scoreResponses } from './scoring.js';
+import { validateAnswers } from './validation.js';
 
 export interface AnalyzeServiceOutcome {
   status: number;
